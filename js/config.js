@@ -1,3 +1,4 @@
+
 export const COSTUME_CATEGORIES = ['婦古典', '郎古典', '唐衣', 'Sチマ', '一般チマ'];
 
 export const CATEGORY_COLOR_MAP = {
@@ -97,6 +98,33 @@ export function getSampleCostumes() {
         '伝統（赤×색동）'
     ];
 
+    const rorokotenNames = [
+        '尚（黒３D）',
+        '慶（黒金箔）',
+        '玄（黒銀箔）',
+        '白花蘭（アイボリー）',
+        '紫宝（紫）',
+        '絢（えんじ）',
+        '鳳（黒金箔）',
+        '秀（カーキ）',
+        '永（黒鳳凰牡丹）',
+        '真（黒花蝶繍）',
+        '潤（紺金龍）',
+        '銀海（紺銀箔）',
+        '豪（深緑화문사）',
+        '涼（水色銀）',
+        '寿（青銀龍）',
+        '香（緑花）',
+        '椿（赤菊）',
+        '桜（水色）',
+        '錦糸',
+        '白麗（대목단白）',
+        '水麗（소목단水色）',
+        '龍（紫セットン）',
+        '翔（소목단紫）',
+        '金鳳凰（매화견白）'
+    ];
+
     const fukoten = fukotenNames.map((name, i) => ({
         id: `kb-${String(i + 1).padStart(3, '0')}`,
         name,
@@ -105,9 +133,13 @@ export function getSampleCostumes() {
         status: 'unconfirmed'
     }));
 
-    const rorokoten = [
-        { id: 'kg-001', name: '尚（黒３D）', code: 'KG-001', category: '郎古典', status: 'unconfirmed' }
-    ];
+    const rorokoten = rorokotenNames.map((name, i) => ({
+        id: `kg-${String(i + 1).padStart(3, '0')}`,
+        name,
+        code: `KG-${String(i + 1).padStart(3, '0')}`,
+        category: '郎古典',
+        status: 'unconfirmed'
+    }));
 
     const tangui = [];
 
