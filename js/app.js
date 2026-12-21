@@ -19,6 +19,7 @@ import {
 } from './ui.js';
 import {
     renderAll,
+    scrollCalendarToToday,
     setViewMode,
     renderFilterOptions,
     renderCalendar,
@@ -149,7 +150,9 @@ window.deleteCostume = (id) => {
 function startAppOnce() {
     if (firebaseStarted) return;
     firebaseStarted = true;
-    initFirebase(renderAll);
+    initFirebase(() => {
+        renderAll();
+    });
 }
 
 function isAlreadyUnlocked() {
@@ -299,7 +302,9 @@ function bindEvents() {
         const n = new Date();
         state.currentYear = n.getFullYear();
         state.currentMonth = n.getMonth();
+        setViewMode('calendar');
         renderAll();
+        requestAnimationFrame(() => scrollCalendarToToday('smooth'));
     });
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
