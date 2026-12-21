@@ -15,130 +15,170 @@
     <!-- カスタムCSS -->
     <link rel="stylesheet" href="./css/style.css">
 </head>
-<body class="h-[100dvh] flex flex-col overflow-hidden bg-[#faf7f4] text-[#2f2a28]">
+<body class="h-[100dvh] flex flex-col overflow-hidden bg-[#FAF8F5] text-[#2f2a28]">
 
-    <!-- ヘッダー -->
-    <header class="bg-white/95 backdrop-blur border-b border-[#ece3da] px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 shrink-0 z-30">
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#b88b6a] text-white flex items-center justify-center shadow-sm shrink-0">
-                <i data-lucide="sparkles" class="w-4 h-4 sm:w-4.5 sm:h-4.5"></i>
-            </div>
-            <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                    <h1 class="brand-serif text-base sm:text-xl font-bold text-[#2f2a28] leading-tight truncate">CostumeSync</h1>
-                    <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#f4f7f5] text-[#4c6b5a] border border-[#dce6e0] shrink-0">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#5b826d] animate-pulse"></span>
-                        同期中
-                    </span>
+    <!-- パスワードロック画面 -->
+    <div id="passwordGate" class="fixed inset-0 z-[80] bg-[#FAF8F5] flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-3xl border border-stone-200/90 shadow-lg p-7 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200/70 flex items-center justify-center mx-auto">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
                 </div>
-                <p class="text-[11px] text-[#85786f] hidden sm:block">Bridal Costume Atelier Board</p>
+                <h1 class="text-lg font-medium text-stone-900 tracking-wide">CostumeSync</h1>
+                <p class="text-xs text-stone-500">パスワードを入力してログインしてください</p>
             </div>
-        </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div class="inline-flex items-center bg-[#f6f1eb] p-0.5 rounded-full border border-[#e7ddd3]">
-                <button type="button" id="btnViewCalendar" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-[#2f2a28] shadow-sm transition">
-                    <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-[#b88b6a]"></i>
-                    <span>予約</span>
+            <form id="passwordForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stone-600 mb-1.5">パスワード</label>
+                    <input
+                        id="passwordInput"
+                        type="password"
+                        inputmode="numeric"
+                        placeholder="••••"
+                        autocomplete="current-password"
+                        class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-center text-base tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-rose-300"
+                    >
+                    <p id="passwordError" class="hidden mt-2 text-xs text-rose-600 text-center">
+                        パスワードが違います。もう一度ご確認ください。
+                    </p>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-medium transition"
+                >
+                    ログイン
                 </button>
-                <button type="button" id="btnViewStatus" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-[#75685f] hover:text-[#2f2a28] transition">
-                    <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-[#6b8b7b]"></i>
-                    <span>状態</span>
-                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- アプリ本体（ロック解除後に表示） -->
+    <div id="appShell" class="hidden h-[100dvh] flex flex-col overflow-hidden">
+        <!-- ヘッダー -->
+        <header class="bg-white/95 backdrop-blur border-b border-[#ece3da] px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 shrink-0 z-30">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#b88b6a] text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 sm:w-4.5 sm:h-4.5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="brand-serif text-base sm:text-xl font-bold text-[#2f2a28] leading-tight truncate">CostumeSync</h1>
+                        <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#f4f7f5] text-[#4c6b5a] border border-[#dce6e0] shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#5b826d] animate-pulse"></span>
+                            同期中
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-[#85786f] hidden sm:block">Bridal Costume Atelier Board</p>
+                </div>
             </div>
-            <button id="btnOpenCostumeModal" class="inline-flex items-center justify-center gap-1.5 p-2 sm:px-3.5 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4a413b] bg-white border border-[#dfd4ca] hover:bg-[#faf6f2] transition" title="衣装管理">
-                <i data-lucide="shirt" class="w-4 h-4 text-[#9b785f]"></i>
-                <span class="hidden sm:inline">衣装管理</span>
-            </button>
-            <button id="btnNewBooking" class="inline-flex items-center gap-1 px-3.5 py-2 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#b88b6a] hover:bg-[#a37757] transition shadow-sm">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span class="hidden xs:inline sm:inline">新規予約</span>
-            </button>
-        </div>
-    </header>
 
-    <!-- カテゴリ別ページ切り替えタブバー -->
-    <nav id="categoryTabsBar" class="bg-white border-b border-[#ece3da] px-3 sm:px-5 py-2 shrink-0 z-20 overflow-x-auto no-scrollbar">
-        <div id="categoryTabsContainer" class="flex items-center gap-1.5 sm:gap-2 min-w-max"></div>
-    </nav>
-
-    <!-- メインコンテンツエリア -->
-    <main class="flex-1 flex flex-col overflow-hidden px-2 sm:px-4 pt-2 sm:pt-3 pb-2 gap-2 sm:gap-3">
-
-        <!-- 月切り替え & フィルターバー -->
-        <section class="shrink-0">
-            <div class="bg-white rounded-xl border border-slate-200 p-2 sm:p-3 shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar lg:flex-wrap">
-                <div class="flex items-center bg-slate-100 rounded-lg p-0.5 shrink-0">
-                    <button id="btnPrevMonth" class="p-1.5 rounded-md hover:bg-white hover:shadow-sm text-slate-600 transition" title="前月">
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="inline-flex items-center bg-[#f6f1eb] p-0.5 rounded-full border border-[#e7ddd3]">
+                    <button type="button" id="btnViewCalendar" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-[#2f2a28] shadow-sm transition">
+                        <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-[#b88b6a]"></i>
+                        <span>予約</span>
                     </button>
-                    <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 min-w-[90px] sm:min-w-[105px] text-center whitespace-nowrap">2026年 12月</span>
-                    <button id="btnNextMonth" class="p-1.5 rounded-md hover:bg-white hover:shadow-sm text-slate-600 transition" title="翌月">
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    <button type="button" id="btnViewStatus" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-[#75685f] hover:text-[#2f2a28] transition">
+                        <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-[#6b8b7b]"></i>
+                        <span>状態</span>
                     </button>
                 </div>
-                <button id="btnToday" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition shrink-0">
-                    今日
+                <button id="btnOpenCostumeModal" class="inline-flex items-center justify-center gap-1.5 p-2 sm:px-3.5 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4a413b] bg-white border border-[#dfd4ca] hover:bg-[#faf6f2] transition" title="衣装管理">
+                    <i data-lucide="shirt" class="w-4 h-4 text-[#9b785f]"></i>
+                    <span class="hidden sm:inline">衣装管理</span>
                 </button>
+                <button id="btnNewBooking" class="inline-flex items-center gap-1 px-3.5 py-2 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#b88b6a] hover:bg-[#a37757] transition shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden xs:inline sm:inline">新規予約</span>
+                </button>
+            </div>
+        </header>
 
-                <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+        <!-- カテゴリ別ページ切り替えタブバー -->
+        <nav id="categoryTabsBar" class="bg-white border-b border-[#ece3da] px-3 sm:px-5 py-2 shrink-0 z-20 overflow-x-auto no-scrollbar">
+            <div id="categoryTabsContainer" class="flex items-center gap-1.5 sm:gap-2 min-w-max"></div>
+        </nav>
 
-                <div class="relative shrink-0 w-[140px] sm:w-44">
-                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-                    <input id="searchInput" type="text" placeholder="衣装名・コード..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+        <!-- メインコンテンツエリア -->
+        <main class="flex-1 flex flex-col overflow-hidden px-2 sm:px-4 pt-2 sm:pt-3 pb-2 gap-2 sm:gap-3">
+
+            <!-- 月切り替え & フィルターバー -->
+            <section class="shrink-0">
+                <div class="bg-white rounded-xl border border-slate-200 p-2 sm:p-3 shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar lg:flex-wrap">
+                    <div class="flex items-center bg-slate-100 rounded-lg p-0.5 shrink-0">
+                        <button id="btnPrevMonth" class="p-1.5 rounded-md hover:bg-white hover:shadow-sm text-slate-600 transition" title="前月">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 min-w-[90px] sm:min-w-[105px] text-center whitespace-nowrap">2026年 12月</span>
+                        <button id="btnNextMonth" class="p-1.5 rounded-md hover:bg-white hover:shadow-sm text-slate-600 transition" title="翌月">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button id="btnToday" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition shrink-0">
+                        今日
+                    </button>
+
+                    <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+
+                    <div class="relative shrink-0 w-[140px] sm:w-44">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="searchInput" type="text" placeholder="衣装名・コード..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    </div>
+
+                    <select id="typeFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
+                        <option value="">すべての種別</option>
+                        <option value="婚礼">婚礼</option>
+                        <option value="試着">試着</option>
+                    </select>
+
+                    <select id="holdFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
+                        <option value="">確定・仮押さえすべて</option>
+                        <option value="confirmed">確定のみ</option>
+                        <option value="tentative">仮押さえのみ</option>
+                    </select>
+
+                    <select id="statusFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
+                        <option value="">すべてのステータス</option>
+                        <option value="kobe">神戸</option>
+                        <option value="nagoya">名古屋</option>
+                        <option value="transit">移動中</option>
+                        <option value="cleaning">クリーニング中</option>
+                        <option value="unconfirmed">未確認</option>
+                    </select>
                 </div>
+            </section>
 
-                <select id="typeFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
-                    <option value="">すべての種別</option>
-                    <option value="婚礼">婚礼</option>
-                    <option value="試着">試着</option>
-                </select>
-
-                <select id="holdFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
-                    <option value="">確定・仮押さえすべて</option>
-                    <option value="confirmed">確定のみ</option>
-                    <option value="tentative">仮押さえのみ</option>
-                </select>
-
-                <select id="statusFilter" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 shrink-0">
-                    <option value="">すべてのステータス</option>
-                    <option value="kobe">神戸</option>
-                    <option value="nagoya">名古屋</option>
-                    <option value="transit">移動中</option>
-                    <option value="cleaning">クリーニング中</option>
-                    <option value="unconfirmed">未確認</option>
-                </select>
+            <!-- ステータス凡例 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+                    <span class="font-medium text-slate-500">種別:</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold leading-none">婚</span>婚礼</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-dashed border-teal-500 text-[10px] font-bold leading-none">試</span>試着</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-dashed border-amber-500 text-[10px] font-bold leading-none">仮</span>仮押さえ</span>
+                    <span class="text-slate-300 hidden sm:inline">|</span>
+                    <span class="text-rose-700 font-semibold">※ 同一衣装・同期間の婚礼／試着はブッキング防止のため登録不可</span>
+                </div>
             </div>
-        </section>
 
-        <!-- ステータス凡例 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
-                <span class="font-medium text-slate-500">種別:</span>
-                <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold leading-none">婚</span>婚礼</span>
-                <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-dashed border-teal-500 text-[10px] font-bold leading-none">試</span>試着</span>
-                <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-dashed border-amber-500 text-[10px] font-bold leading-none">仮</span>仮押さえ</span>
-                <span class="text-slate-300 hidden sm:inline">|</span>
-                <span class="text-rose-700 font-semibold">※ 同一衣装・同期間の婚礼／試着はブッキング防止のため登録不可</span>
+            <!-- 月間カレンダー -->
+            <div id="calendarViewSection" class="flex-1 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col relative">
+                <div id="calendarContainer" class="flex-1 overflow-auto calendar-scroll relative">
+                    <table class="border-collapse w-full text-left table-fixed">
+                        <thead id="calendarThead" class="sticky top-0 z-20 bg-slate-50 sticky-header-shadow"></thead>
+                        <tbody id="calendarTbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
             </div>
-        </div>
 
-        <!-- 月間カレンダー -->
-        <div id="calendarViewSection" class="flex-1 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col relative">
-            <div id="calendarContainer" class="flex-1 overflow-auto calendar-scroll relative">
-                <table class="border-collapse w-full text-left table-fixed">
-                    <thead id="calendarThead" class="sticky top-0 z-20 bg-slate-50 sticky-header-shadow"></thead>
-                    <tbody id="calendarTbody" class="divide-y divide-slate-100"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- 状態管理ビュー -->
-        <section id="statusViewSection" class="hidden flex-1 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div id="statusSummaryBar" class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 bg-slate-50 border-b border-slate-200 shrink-0"></div>
-            <div id="statusListContainer" class="flex-1 overflow-y-auto calendar-scroll divide-y divide-slate-100"></div>
-        </section>
-    </main>
+            <!-- 状態管理ビュー -->
+            <section id="statusViewSection" class="hidden flex-1 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div id="statusSummaryBar" class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 bg-slate-50 border-b border-slate-200 shrink-0"></div>
+                <div id="statusListContainer" class="flex-1 overflow-y-auto calendar-scroll divide-y divide-slate-100"></div>
+            </section>
+        </main>
+    </div>
 
     <!-- 予約 登録・編集モーダル -->
     <div id="bookingModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-0 sm:p-4">
