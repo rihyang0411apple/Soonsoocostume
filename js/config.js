@@ -65,7 +65,8 @@ export function getSampleCostumes() {
         '소장미전체수', '민자금사봉황보', '연보라 신모란', '이노명주 보라은박', '모본단 곤색 은박',
         '모본단 백색 공작새', '전통봉황연핑크'
     ];
-
+const rorokotenNames = Array.from({ length: 24 }, (_, i) => `郎古典 ${i + 1}`);
+    
     const fukoten = fukotenNames.map((name, i) => ({
         id: `kb-${String(i + 1).padStart(3, '0')}`,
         name, code: `KB-${String(i + 1).padStart(3, '0')}`, category: '婦古典', status: 'unconfirmed'
