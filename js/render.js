@@ -96,21 +96,24 @@ export function renderCalendar() {
         tb += `<tr class="hover:bg-slate-50/60"><td class="sticky left-0 z-10 bg-white border-r border-slate-200 ${style.borderL} px-3 py-2 text-xs font-bold truncate sticky-col-shadow">${escapeHtml(c.name)}</td>`;
         for (let d = 1; d <= daysInMonth; d++) {
             const iso = formatDateISO(new Date(year, month, d));
-            const b = state.bookings.find((x) => {
+            const dayBookings = state.bookings.filter((x) => {
                 if (x.costumeId !== c.id || x.startDate > iso || x.endDate < iso) return false;
                 if (state.typeFilter && x.type !== state.typeFilter) return false;
                 if (state.holdFilter === 'confirmed' && x.isTentative) return false;
                 if (state.holdFilter === 'tentative' && !x.isTentative) return false;
                 return true;
             });
+            const b = dayBookings[0];
+            const hasOverlapMark = dayBookings.length > 1;
             if (b) {
                 const tp = TYPE_MAP[b.type] || TYPE_MAP['婚礼'];
                 const holdCls = b.isTentative
                     ? 'border border-dashed border-amber-500 bg-amber-100 text-amber-900'
                     : `${tp.barBg} ${tp.barText}`;
-                tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer" onclick="window.editBookingById('${b.id}')"><div class="h-8 mx-0.5 rounded px-1.5 flex items-center text-[10px] font-semibold truncate ${holdCls}">${
-                    b.startDate === iso ? (b.isTentative ? '仮 ' : '') + escapeHtml(b.customerName) : ''
-                }</div></td>`;
+                const overlapBadge = hasOverlapMark
+                    ? `<span title="同日に複数予約あり（重複警告）" class="shrink-0 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-black inline-flex items-center justify-center shadow ring-1 ring-white">!</span>`
+                    : '';
+                tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer ${hasOverlapMark ? 'bg-amber-50/80' : ''}" onclick="window.editBookingById('${b.id}')"><div class="h-8 mx-0.5 rounded px-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold truncate ${holdCls}"><span class="truncate">${b.startDate === iso ? (b.isTentative ? '仮 ' : '') + escapeHtml(b.customerName) : ''}</span>${overlapBadge}</div></td>`;
             } else {
                 tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer hover:bg-slate-100/70" onclick="window.openNewBookingAt('${c.id}', '${iso}')"></td>`;
             }
