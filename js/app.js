@@ -80,9 +80,11 @@ function updateConflictUI() {
             const holdLabel = b.isTentative ? '仮押さえ' : '確定';
             return `【${b.type}/${holdLabel}】${b.customerName || '名称未設定'}（${b.startDate}〜${b.endDate}）`;
         }).join('、');
+        alertEl.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2.5';
         alertEl.classList.remove('hidden');
-        detailEl.textContent = `すでに ${summary} が入っているため、試着・リハーサル・婚礼のいずれも登録できません。`;
-        saveBtn.disabled = true;
+        detailEl.className = 'mt-0.5 text-amber-800';
+        detailEl.textContent = `警告：すでに ${summary} が入っています。保存は可能で、カレンダーに「!」マークが表示されます。`;
+        saveBtn.disabled = false;
     } else {
         alertEl.classList.add('hidden');
         detailEl.textContent = '';
@@ -225,15 +227,14 @@ function bindEvents() {
             endDate: payload.endDate,
             excludeBookingId: id
         });
-        if (conflicts.length > 0) {
-            updateConflictUI();
-            showToast('既存予約と重複しているためブッキングできません', 'error');
-            return;
-        }
 
         await saveBookingRecord(id, payload, renderAll);
         closeModal('bookingModal');
-        showToast('保存しました');
+        if (conflicts.length > 0) {
+            showToast('警告：同日の予約と重複しています（カレンダーに「!」表示）', 'error');
+        } else {
+            showToast('保存しました');
+        }
     });
 
     document.getElementById('btnDeleteBooking').addEventListener('click', () => {
