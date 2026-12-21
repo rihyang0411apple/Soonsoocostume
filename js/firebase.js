@@ -24,15 +24,40 @@ let db = null;
 let auth = null;
 let costumesCol = null;
 let bookingsCol = null;
+let costumesReady = false;
+let bookingsReady = false;
 
-function setSyncBadge(text, isSynced) {
+function setSyncBadge(text, mode = 'syncing') {
     const statusBadge = document.getElementById('syncStatusBadge');
     if (!statusBadge) return;
-    const dotColor = isSynced ? 'bg-[#5b826d]' : 'bg-amber-500';
-    statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} ${isSynced ? 'animate-pulse' : ''}"></span>${text}`;
+    const dotColor = mode === 'cloud'
+        ? 'bg-emerald-500'
+        : mode === 'syncing'
+            ? 'bg-sky-500'
+            : 'bg-amber-500';
+    statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} ${mode === 'cloud' ? 'animate-pulse' : ''}"></span>${text}`;
+}
+
+function updateCloudBadgeIfReady() {
+    if (costumesReady && bookingsReady) {
+        setSyncBadge('クラウド同期中', 'cloud');
+    }
+}
+
+function fallbackToLocal(onDataChange, label = 'ローカル動作中') {
+    state.useFirebase = false;
+    state.costumes = getSampleCostumes();
+    state.bookings = getSampleBookings(state.costumes.map((c) => c.id), addDaysISO)
+        .map((b, i) => ({ id: 'local-' + i, ...b }));
+    setSyncBadge(label, 'local');
+    onDataChange();
 }
 
 export async function initFirebase(onDataChange) {
+    costumesReady = false;
+    bookingsReady = false;
+    setSyncBadge('接続確認中...', 'syncing');
+
     try {
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
@@ -63,27 +88,39 @@ export async function initFirebase(onDataChange) {
             }
         }
 
-        setSyncBadge('同期中', true);
+        onSnapshot(
+            costumesCol,
+            (snap) => {
+                state.costumes = snap.docs
+                    .map((d) => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name, 'ja'));
+                costumesReady = true;
+                updateCloudBadgeIfReady();
+                onDataChange();
+            },
+            (err) => {
+                console.error('costumes onSnapshot error:', err);
+                setSyncBadge('同期エラー（権限確認）', 'local');
+            }
+        );
 
-        onSnapshot(costumesCol, (snap) => {
-            state.costumes = snap.docs
-                .map((d) => ({ id: d.id, ...d.data() }))
-                .sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name, 'ja'));
-            onDataChange();
-        });
-
-        onSnapshot(bookingsCol, (snap) => {
-            state.bookings = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            onDataChange();
-        });
+        onSnapshot(
+            bookingsCol,
+            (snap) => {
+                state.bookings = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                bookingsReady = true;
+                updateCloudBadgeIfReady();
+                onDataChange();
+            },
+            (err) => {
+                console.error('bookings onSnapshot error:', err);
+                setSyncBadge('同期エラー（権限確認）', 'local');
+            }
+        );
     } catch (e) {
-        console.error(e);
-        state.useFirebase = false;
-        state.costumes = getSampleCostumes();
-        state.bookings = getSampleBookings(state.costumes.map((c) => c.id), addDaysISO)
-            .map((b, i) => ({ id: 'local-' + i, ...b }));
-        setSyncBadge('ローカル動作中', false);
-        onDataChange();
+        console.error('initFirebase error:', e);
+        const code = e?.code ? ` (${e.code})` : '';
+        fallbackToLocal(onDataChange, `ローカル動作中${code}`);
     }
 }
 
