@@ -6,25 +6,33 @@ import { state, addDaysISO } from './state.js';
 import { getSampleCostumes, getSampleBookings } from './config.js';
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'costume-reservation-app';
-const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+const DEFAULT_FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCy34AEjnJPJg4ORKeuimI6IeqneChTSl0',
+    authDomain: 'soonsoo-1a335.firebaseapp.com',
+    projectId: 'soonsoo-1a335',
+    storageBucket: 'soonsoo-1a335.firebasestorage.app',
+    messagingSenderId: '471788442262',
+    appId: '1:471788442262:web:771a9b2a1aee1a400be8b7'
+};
+
+const firebaseConfig = typeof __firebase_config !== 'undefined'
+    ? JSON.parse(__firebase_config)
+    : DEFAULT_FIREBASE_CONFIG;
 
 let db = null;
 let auth = null;
 let costumesCol = null;
 let bookingsCol = null;
 
-export async function initFirebase(onDataChange) {
+function setSyncBadge(text, isSynced) {
     const statusBadge = document.getElementById('syncStatusBadge');
+    if (!statusBadge) return;
+    const dotColor = isSynced ? 'bg-[#5b826d]' : 'bg-amber-500';
+    statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} ${isSynced ? 'animate-pulse' : ''}"></span>${text}`;
+}
 
-    if (!firebaseConfig) {
-        state.costumes = getSampleCostumes();
-        state.bookings = getSampleBookings(state.costumes.map((c) => c.id), addDaysISO)
-            .map((b, i) => ({ id: 'local-' + i, ...b }));
-        if (statusBadge) statusBadge.textContent = 'ローカル動作中';
-        onDataChange();
-        return;
-    }
-
+export async function initFirebase(onDataChange) {
     try {
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
@@ -55,6 +63,8 @@ export async function initFirebase(onDataChange) {
             }
         }
 
+        setSyncBadge('同期中', true);
+
         onSnapshot(costumesCol, (snap) => {
             state.costumes = snap.docs
                 .map((d) => ({ id: d.id, ...d.data() }))
@@ -68,7 +78,11 @@ export async function initFirebase(onDataChange) {
         });
     } catch (e) {
         console.error(e);
+        state.useFirebase = false;
         state.costumes = getSampleCostumes();
+        state.bookings = getSampleBookings(state.costumes.map((c) => c.id), addDaysISO)
+            .map((b, i) => ({ id: 'local-' + i, ...b }));
+        setSyncBadge('ローカル動作中', false);
         onDataChange();
     }
 }
