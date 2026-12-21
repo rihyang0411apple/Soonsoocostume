@@ -1,5 +1,13 @@
 let confirmCallback = null;
 
+export function setUnlockedUI(unlocked) {
+    const gate = document.getElementById('passwordGate');
+    const shell = document.getElementById('appShell');
+    if (gate) gate.classList.toggle('hidden', unlocked);
+    if (shell) shell.classList.toggle('hidden', !unlocked);
+    if (window.lucide) lucide.createIcons();
+}
+
 export function openModal(id) {
     document.getElementById(id)?.classList.remove('hidden');
     if (window.lucide) lucide.createIcons();
