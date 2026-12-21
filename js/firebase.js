@@ -53,6 +53,28 @@ function fallbackToLocal(onDataChange, label = 'ローカル動作中') {
     onDataChange();
 }
 
+async function seedMissingDefaultCostumes(existingDocs) {
+    const samples = getSampleCostumes();
+    const existingCodes = new Set(
+        existingDocs.map((d) => String(d.data()?.code || '').trim()).filter(Boolean)
+    );
+    const existingKeys = new Set(
+        existingDocs.map((d) => `${d.data()?.category || ''}::${d.data()?.name || ''}`)
+    );
+
+    const missing = samples.filter((item) => {
+        const byCode = item.code && existingCodes.has(item.code);
+        const byName = existingKeys.has(`${item.category}::${item.name}`);
+        return !byCode && !byName;
+    });
+
+    for (const item of missing) {
+        const { id, ...data } = item;
+        await addDoc(costumesCol, data);
+    }
+    return missing.length;
+}
+
 export async function initFirebase(onDataChange) {
     costumesReady = false;
     bookingsReady = false;
@@ -86,6 +108,8 @@ export async function initFirebase(onDataChange) {
             for (const b of getSampleBookings(ids, addDaysISO)) {
                 await addDoc(bookingsCol, b);
             }
+        } else {
+            await seedMissingDefaultCostumes(cSnap.docs);
         }
 
         onSnapshot(
