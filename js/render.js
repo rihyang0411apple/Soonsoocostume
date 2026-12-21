@@ -11,6 +11,23 @@ export function renderAll() {
     if (window.lucide) lucide.createIcons();
 }
 
+export function scrollCalendarToToday(behavior = 'smooth') {
+    const container = document.getElementById('calendarContainer');
+    const todayTh = document.querySelector('#calendarThead th[data-today="true"]');
+    if (!container || !todayTh) return;
+
+    const stickyCol = document.querySelector('#calendarThead th.sticky.left-0');
+    const stickyWidth = stickyCol ? stickyCol.getBoundingClientRect().width : 0;
+    const containerRect = container.getBoundingClientRect();
+    const thRect = todayTh.getBoundingClientRect();
+
+    const targetLeft = container.scrollLeft + (thRect.left - containerRect.left) - stickyWidth - 12;
+    container.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior
+    });
+}
+
 export function setViewMode(mode) {
     state.viewMode = mode;
     const isStatus = mode === 'status';
@@ -84,8 +101,9 @@ export function renderCalendar() {
     for (let d = 1; d <= daysInMonth; d++) {
         const iso = formatDateISO(new Date(year, month, d));
         const dow = new Date(year, month, d).getDay();
-        th += `<th class="border-b border-r border-slate-200 py-1.5 text-center w-[46px] ${
-            iso === todayISO ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-50 text-slate-600'
+        const isToday = iso === todayISO;
+        th += `<th ${isToday ? 'data-today="true"' : ''} class="border-b border-r border-slate-200 py-1.5 text-center w-[46px] ${
+            isToday ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-50 text-slate-600'
         }"><div class="text-[10px]">${dayNames[dow]}</div><div class="text-xs">${d}</div></th>`;
     }
     thead.innerHTML = th + '</tr>';
