@@ -1,4 +1,5 @@
 import { state, getTodayISO } from './state.js';
+import { APP_PASSWORD, AUTH_SESSION_KEY } from './config.js';
 import {
     initFirebase,
     saveBookingRecord,
@@ -8,6 +9,7 @@ import {
     deleteCostumeRecord
 } from './firebase.js';
 import {
+    setUnlockedUI,
     openModal,
     closeModal,
     openConfirm,
@@ -24,7 +26,8 @@ import {
     renderCostumeListInModal
 } from './render.js';
 
-// HTMLのonclick属性から呼ばれる関数をwindowに公開
+let firebaseStarted = false;
+
 window.openModal = openModal;
 window.closeModal = closeModal;
 
@@ -44,7 +47,6 @@ window.updateCostumeStatus = async (id, status) => {
     showToast('ステータスを更新しました');
 };
 
-// 同一衣装・同期間の予約競合チェック（婚礼／試着の区別なくブロック）
 function findConflictingBookings({ costumeId, startDate, endDate, excludeBookingId = '' }) {
     if (!costumeId || !startDate || !endDate) return [];
     const s = startDate <= endDate ? startDate : endDate;
@@ -142,10 +144,61 @@ window.deleteCostume = (id) => {
     });
 };
 
+function startAppOnce() {
+    if (firebaseStarted) return;
+    firebaseStarted = true;
+    initFirebase(renderAll);
+}
+
+function isAlreadyUnlocked() {
+    try {
+        return window.sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function bindPasswordGate() {
+    const form = document.getElementById('passwordForm');
+    const input = document.getElementById('passwordInput');
+    const errorEl = document.getElementById('passwordError');
+
+    if (isAlreadyUnlocked()) {
+        setUnlockedUI(true);
+        startAppOnce();
+        return;
+    }
+
+    setUnlockedUI(false);
+    input?.focus();
+
+    input?.addEventListener('input', () => {
+        errorEl?.classList.add('hidden');
+    });
+
+    form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = (input?.value || '').trim();
+        if (entered === APP_PASSWORD) {
+            errorEl?.classList.add('hidden');
+            try {
+                window.sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+            } catch {
+                // ignore storage errors
+            }
+            setUnlockedUI(true);
+            startAppOnce();
+        } else {
+            errorEl?.classList.remove('hidden');
+            input?.select();
+        }
+    });
+}
+
 function bindEvents() {
+    bindPasswordGate();
     bindConfirmOkButton();
 
-    // 予約フォーム送信
     document.getElementById('bookingForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('bookingId').value;
@@ -183,7 +236,6 @@ function bindEvents() {
         showToast('保存しました');
     });
 
-    // 予約削除
     document.getElementById('btnDeleteBooking').addEventListener('click', () => {
         const id = document.getElementById('bookingId').value;
         if (!id) return;
@@ -194,7 +246,6 @@ function bindEvents() {
         });
     });
 
-    // 衣装フォーム送信
     document.getElementById('costumeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('costumeId').value;
@@ -210,7 +261,6 @@ function bindEvents() {
         showToast('衣装を保存しました');
     });
 
-    // 予約種別ボタン & 競合チェック連動
     document.getElementById('btnTypeWedding').addEventListener('click', () => setBookingTypeUI('婚礼'));
     document.getElementById('btnTypeFitting').addEventListener('click', () => setBookingTypeUI('試着'));
     document.getElementById('bookingCategoryId').addEventListener('change', (e) => {
@@ -221,7 +271,6 @@ function bindEvents() {
         document.getElementById(id).addEventListener('change', updateConflictUI);
     });
 
-    // ヘッダー・ビュー切り替え・月移動・フィルター
     document.getElementById('btnNewBooking').addEventListener('click', () => {
         window.openNewBookingAt(state.costumes[0]?.id || '', getTodayISO());
     });
@@ -282,5 +331,4 @@ function bindEvents() {
 window.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) lucide.createIcons();
     bindEvents();
-    initFirebase(renderAll);
 });
