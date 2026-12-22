@@ -34,7 +34,7 @@ export function showCostumeImagePopover(costumeId, anchorEl) {
     if (!costume) return;
 
     const code = String(costume.code || costume.id || '').trim();
-    const imgUrl = `./images/${encodeURIComponent(code)}.jpg`;
+    const imgUrl = costume.imageDataUrl || `./images/${encodeURIComponent(code)}.jpg`;
 
     const popover = document.createElement('div');
     popover.id = 'costumeImagePopover';
