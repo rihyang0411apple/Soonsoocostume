@@ -200,7 +200,14 @@ export function renderCalendar() {
                     : '';
                 tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer ${hasOverlapMark ? 'bg-amber-50/80' : ''}" onclick="window.editBookingById('${b.id}')"><div class="h-8 mx-0.5 rounded px-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold truncate ${holdCls}"><span class="truncate">${b.startDate === iso ? (b.isTentative ? '仮 ' : '') + escapeHtml(b.customerName) : ''}</span>${overlapBadge}</div></td>`;
             } else {
-                tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer hover:bg-slate-100/70" onclick="window.openNewBookingAt('${c.id}', '${iso}')"></td>`;
+                const storeTint = iso >= todayISO
+                    ? (c.status === 'kobe'
+                        ? 'bg-sky-50/80 hover:bg-sky-100/80'
+                        : c.status === 'nagoya'
+                            ? 'bg-rose-50/80 hover:bg-rose-100/80'
+                            : 'hover:bg-slate-100/70')
+                    : 'hover:bg-slate-100/70';
+                tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer transition-colors ${storeTint}" onclick="window.openNewBookingAt('${c.id}', '${iso}')"></td>`;
             }
         }
         tb += '</tr>';
