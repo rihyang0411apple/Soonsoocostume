@@ -30,39 +30,49 @@ import {
 } from './render.js';
 
 let firebaseStarted = false;
+let pendingCostumeImageDataUrl = '';
 
-window.openModal = openModal;
-window.closeModal = closeModal;
+function setCostumeImagePreview(dataUrl) {
+    pendingCostumeImageDataUrl = dataUrl || '';
+    const img = document.getElementById('costumeImagePreview');
+    const empty = document.getElementById('costumeImageEmpty');
+    const clearBtn = document.getElementById('btnClearCostumeImage');
+    if (!img || !empty || !clearBtn) return;
 
-window.previewCostumeImage = (costumeId, anchorEl) => {
-    showCostumeImagePopover(costumeId, anchorEl);
-};
+    if (pendingCostumeImageDataUrl) {
+        img.src = pendingCostumeImageDataUrl;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+        clearBtn.classList.remove('hidden');
+    } else {
+        img.src = '';
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+    }
+}
 
-window.selectCategoryTab = (cat) => {
-    state.categoryFilter = cat;
-    closeCostumeImagePopover();
-    renderAll();
-};
-
-window.toggleStatusFilter = (key) => {
-    state.statusFilter = state.statusFilter === key ? '' : key;
-    document.getElementById('statusFilter').value = state.statusFilter;
-    renderStatusView();
-};
-
-window.updateCostumeStatus = async (id, status) => {
-    await updateCostumeStatusRecord(id, status, renderStatusView);
-    showToast('ステータスを更新しました');
-};
-
-function findConflictingBookings({ costumeId, startDate, endDate, excludeBookingId = '' }) {
-    if (!costumeId || !startDate || !endDate) return [];
-    const s = startDate <= endDate ? startDate : endDate;
-    const e = startDate <= endDate ? endDate : startDate;
-    return state.bookings.filter((b) => {
-        if (excludeBookingId && b.id === excludeBookingId) return false;
-        if (b.costumeId !== costumeId) return false;
-        return b.startDate <= e && b.endDate >= s;
+function resizeImageToDataUrl(file, maxSize = 600, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('画像の変換に失敗しました'));
+            img.onload = () => {
+                const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
     });
 }
 
@@ -147,6 +157,9 @@ window.editCostume = (id) => {
     document.getElementById('costumeCode').value = c.code || '';
     document.getElementById('costumeCategory').value = c.category || '婦古典';
     document.getElementById('costumeStatus').value = c.status || 'unconfirmed';
+    setCostumeImagePreview(c.imageDataUrl || '');
+    const fileInput = document.getElementById('costumeImageFile');
+    if (fileInput) fileInput.value = '';
 };
 
 window.deleteCostume = (id) => {
@@ -250,24 +263,22 @@ function bindEvents() {
             endDate: payload.endDate,
             excludeBookingId: id
         });
-
-        await saveBookingRecord(id, payload, renderAll);
-        closeModal('bookingModal');
-        if (conflicts.length > 0) {
-            showToast('警告：同日の予約と重複しています（カレンダーに「!」表示）', 'error');
-        } else {
-            showToast('保存しました');
+    document.getElementById('costumeImageFile')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const dataUrl = await resizeImageToDataUrl(file);
+            setCostumeImagePreview(dataUrl);
+        } catch (err) {
+            console.error(err);
+            showToast('画像の読み込みに失敗しました', 'error');
         }
     });
 
-    document.getElementById('btnDeleteBooking').addEventListener('click', () => {
-        const id = document.getElementById('bookingId').value;
-        if (!id) return;
-        openConfirm('予約の削除', 'この予約を削除しますか？', async () => {
-            await deleteBookingRecord(id, renderAll);
-            closeModal('bookingModal');
-            showToast('削除しました');
-        });
+    document.getElementById('btnClearCostumeImage')?.addEventListener('click', () => {
+        setCostumeImagePreview('');
+        const fileInput = document.getElementById('costumeImageFile');
+        if (fileInput) fileInput.value = '';
     });
 
     document.getElementById('costumeForm').addEventListener('submit', async (e) => {
@@ -277,11 +288,13 @@ function bindEvents() {
             name: document.getElementById('costumeName').value.trim(),
             code: document.getElementById('costumeCode').value.trim(),
             category: document.getElementById('costumeCategory').value,
-            status: document.getElementById('costumeStatus').value
+            status: document.getElementById('costumeStatus').value,
+            imageDataUrl: pendingCostumeImageDataUrl || ''
         };
         await saveCostumeRecord(id, payload, renderAll);
         e.target.reset();
         document.getElementById('costumeId').value = '';
+        setCostumeImagePreview('');
         showToast('衣装を保存しました');
     });
 
