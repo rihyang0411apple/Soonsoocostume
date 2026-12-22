@@ -28,6 +28,70 @@ export function scrollCalendarToToday(behavior = 'smooth') {
     });
 }
 
+export function showCostumeImagePopover(costumeId, anchorEl) {
+    closeCostumeImagePopover();
+    const costume = state.costumes.find((c) => c.id === costumeId);
+    if (!costume) return;
+
+    const code = String(costume.code || costume.id || '').trim();
+    const imgUrl = `./images/${encodeURIComponent(code)}.jpg`;
+
+    const popover = document.createElement('div');
+    popover.id = 'costumeImagePopover';
+    popover.className = 'fixed z-[75] w-52 bg-white rounded-2xl shadow-2xl border border-[#e7ddd3] overflow-hidden p-2 space-y-1.5';
+    popover.innerHTML = `
+        <div class="flex items-center justify-between gap-2 px-1">
+            <div class="min-w-0">
+                <div class="text-xs font-bold text-[#2f2a28] truncate">${escapeHtml(costume.name)}</div>
+                <div class="text-[10px] font-mono text-[#85786f]">${escapeHtml(code || 'コード未設定')}</div>
+            </div>
+            <button type="button" id="btnCloseCostumePopover" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0" aria-label="閉じる">
+                <span class="text-xs font-bold leading-none">×</span>
+            </button>
+        </div>
+        <div class="w-full h-48 rounded-xl bg-[#faf7f4] border border-[#ece3da] flex items-center justify-center overflow-hidden relative">
+            <img src="${imgUrl}" alt="${escapeHtml(costume.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+            <div class="hidden p-3 text-center space-y-1">
+                <div class="text-xs font-semibold text-[#85786f]">画像未登録</div>
+                <div class="text-[10px] text-[#a3968c] font-mono break-all">images/${escapeHtml(code)}.jpg</div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(popover);
+
+    if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+        const rect = anchorEl.getBoundingClientRect();
+        const popW = 208;
+        const popH = 248;
+        let left = rect.right + 8;
+        let top = rect.top - 8;
+
+        if (left + popW > window.innerWidth - 12) {
+            left = Math.max(12, rect.left);
+            top = rect.bottom + 6;
+        }
+        if (top + popH > window.innerHeight - 12) {
+            top = Math.max(12, window.innerHeight - popH - 12);
+        }
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+    } else {
+        popover.style.left = '50%';
+        popover.style.top = '50%';
+        popover.style.transform = 'translate(-50%, -50%)';
+    }
+
+    popover.querySelector('#btnCloseCostumePopover')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCostumeImagePopover();
+    });
+}
+
+export function closeCostumeImagePopover() {
+    document.getElementById('costumeImagePopover')?.remove();
+}
+
 export function setViewMode(mode) {
     state.viewMode = mode;
     const isStatus = mode === 'status';
@@ -44,7 +108,10 @@ export function setViewMode(mode) {
         ? 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-[#2f2a28] shadow-sm transition'
         : 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-[#75685f] hover:text-[#2f2a28] transition';
 
-    if (isStatus) renderStatusView();
+    if (isStatus) {
+        closeCostumeImagePopover();
+        renderStatusView();
+    }
     if (window.lucide) lucide.createIcons();
 }
 
@@ -111,7 +178,7 @@ export function renderCalendar() {
     let tb = '';
     for (const c of filteredCostumes) {
         const style = CATEGORY_COLOR_MAP[c.category] || { borderL: 'border-l-4 border-l-slate-300' };
-        tb += `<tr class="hover:bg-slate-50/60"><td class="sticky left-0 z-10 bg-white border-r border-slate-200 ${style.borderL} px-3 py-2 text-xs font-bold truncate sticky-col-shadow">${escapeHtml(c.name)}</td>`;
+        tb += `<tr class="hover:bg-slate-50/60"><td class="sticky left-0 z-10 bg-white border-r border-slate-200 ${style.borderL} px-3 py-2 text-xs font-bold truncate sticky-col-shadow cursor-pointer hover:text-[#b88b6a] hover:bg-[#faf7f4] transition" title="クリックで画像プレビュー" onclick="event.stopPropagation(); window.previewCostumeImage('${c.id}', this)">${escapeHtml(c.name)}</td>`;
         for (let d = 1; d <= daysInMonth; d++) {
             const iso = formatDateISO(new Date(year, month, d));
             const dayBookings = state.bookings.filter((x) => {
@@ -174,7 +241,7 @@ export function renderStatusView() {
             const catStyle = CATEGORY_COLOR_MAP[c.category] || { badge: 'bg-slate-100 text-slate-700' };
             return `<div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</span>
+                    <span class="text-sm font-bold text-slate-900 cursor-pointer hover:text-[#b88b6a] transition" title="クリックで画像プレビュー" onclick="event.stopPropagation(); window.previewCostumeImage('${c.id}', this)">${escapeHtml(c.name)}</span>
                     <span class="text-xs font-mono text-slate-400">${escapeHtml(c.code || '')}</span>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${catStyle.badge}">${escapeHtml(c.category || '')}</span>
                 </div>
