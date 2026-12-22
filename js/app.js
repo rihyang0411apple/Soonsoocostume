@@ -76,6 +76,17 @@ function resizeImageToDataUrl(file, maxSize = 600, quality = 0.72) {
     });
 }
 
+function findConflictingBookings({ costumeId, startDate, endDate, excludeBookingId = '' }) {
+    if (!costumeId || !startDate || !endDate) return [];
+    const s = startDate <= endDate ? startDate : endDate;
+    const e = startDate <= endDate ? endDate : startDate;
+    return state.bookings.filter((b) => {
+        if (excludeBookingId && b.id === excludeBookingId) return false;
+        if (b.costumeId !== costumeId) return false;
+        return b.startDate <= e && b.endDate >= s;
+    });
+}
+
 function updateConflictUI() {
     const costumeId = document.getElementById('bookingCostumeId').value;
     const startDate = document.getElementById('bookingStartDate').value;
@@ -86,7 +97,9 @@ function updateConflictUI() {
     const saveBtn = document.getElementById('btnSaveBooking');
 
     if (startDate && endDate && startDate > endDate) {
+        alertEl.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-start gap-2.5';
         alertEl.classList.remove('hidden');
+        detailEl.className = 'mt-0.5 text-rose-800';
         detailEl.textContent = '開始日より前の終了日は指定できません。';
         saveBtn.disabled = true;
         return;
@@ -110,6 +123,30 @@ function updateConflictUI() {
     }
     if (window.lucide) lucide.createIcons();
 }
+
+window.openModal = openModal;
+window.closeModal = closeModal;
+
+window.selectCategoryTab = (cat) => {
+    state.categoryFilter = cat;
+    closeCostumeImagePopover();
+    renderAll();
+};
+
+window.toggleStatusFilter = (key) => {
+    state.statusFilter = state.statusFilter === key ? '' : key;
+    document.getElementById('statusFilter').value = state.statusFilter;
+    renderStatusView();
+};
+
+window.updateCostumeStatus = async (id, status) => {
+    await updateCostumeStatusRecord(id, status, renderStatusView);
+    showToast('ステータスを更新しました');
+};
+
+window.previewCostumeImage = (costumeId, anchorEl) => {
+    showCostumeImagePopover(costumeId, anchorEl);
+};
 
 window.openNewBookingAt = (costumeId, dateISO) => {
     closeCostumeImagePopover();
@@ -263,6 +300,22 @@ function bindEvents() {
             endDate: payload.endDate,
             excludeBookingId: id
         });
+
+        await saveBookingRecord(id, payload, renderAll);
+        closeModal('bookingModal');
+        showToast(conflicts.length > 0 ? '保存しました（重複あり：!マーク表示）' : '保存しました');
+    });
+
+    document.getElementById('btnDeleteBooking').addEventListener('click', () => {
+        const id = document.getElementById('bookingId').value;
+        if (!id) return;
+        openConfirm('予約の削除', 'この予約を削除しますか？', async () => {
+            await deleteBookingRecord(id, renderAll);
+            closeModal('bookingModal');
+            showToast('削除しました');
+        });
+    });
+
     document.getElementById('costumeImageFile')?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
