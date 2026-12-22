@@ -20,6 +20,8 @@ import {
 import {
     renderAll,
     scrollCalendarToToday,
+    showCostumeImagePopover,
+    closeCostumeImagePopover,
     setViewMode,
     renderFilterOptions,
     renderCalendar,
@@ -32,8 +34,13 @@ let firebaseStarted = false;
 window.openModal = openModal;
 window.closeModal = closeModal;
 
+window.previewCostumeImage = (costumeId, anchorEl) => {
+    showCostumeImagePopover(costumeId, anchorEl);
+};
+
 window.selectCategoryTab = (cat) => {
     state.categoryFilter = cat;
+    closeCostumeImagePopover();
     renderAll();
 };
 
@@ -95,6 +102,7 @@ function updateConflictUI() {
 }
 
 window.openNewBookingAt = (costumeId, dateISO) => {
+    closeCostumeImagePopover();
     const target = state.costumes.find((c) => c.id === costumeId) || state.costumes[0];
     document.getElementById('bookingId').value = '';
     document.getElementById('bookingModalTitle').innerHTML = '<i data-lucide="calendar-plus" class="w-4 h-4 text-indigo-600"></i> 新規予約の登録';
@@ -112,6 +120,7 @@ window.openNewBookingAt = (costumeId, dateISO) => {
 };
 
 window.editBookingById = (id) => {
+    closeCostumeImagePopover();
     const b = state.bookings.find((x) => x.id === id);
     if (!b) return;
     document.getElementById('bookingId').value = b.id;
@@ -204,6 +213,17 @@ function bindEvents() {
     bindPasswordGate();
     bindConfirmOkButton();
 
+    document.addEventListener('click', (e) => {
+        const popover = document.getElementById('costumeImagePopover');
+        if (popover && !popover.contains(e.target)) {
+            closeCostumeImagePopover();
+        }
+    });
+
+    document.getElementById('calendarContainer')?.addEventListener('scroll', () => {
+        closeCostumeImagePopover();
+    }, { passive: true });
+
     document.getElementById('bookingForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('bookingId').value;
@@ -288,6 +308,7 @@ function bindEvents() {
             state.currentMonth = 11;
             state.currentYear--;
         }
+        closeCostumeImagePopover();
         renderAll();
     });
     document.getElementById('btnNextMonth').addEventListener('click', () => {
@@ -296,12 +317,14 @@ function bindEvents() {
             state.currentMonth = 0;
             state.currentYear++;
         }
+        closeCostumeImagePopover();
         renderAll();
     });
     document.getElementById('btnToday').addEventListener('click', () => {
         const n = new Date();
         state.currentYear = n.getFullYear();
         state.currentMonth = n.getMonth();
+        closeCostumeImagePopover();
         setViewMode('calendar');
         renderAll();
         requestAnimationFrame(() => scrollCalendarToToday('smooth'));
@@ -309,6 +332,7 @@ function bindEvents() {
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
         state.search = e.target.value;
+        closeCostumeImagePopover();
         renderCalendar();
         renderStatusView();
     });
