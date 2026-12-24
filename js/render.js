@@ -202,9 +202,9 @@ export function renderCalendar() {
             } else {
                 const storeTint = iso >= todayISO
                     ? (c.status === 'kobe'
-                        ? 'bg-sky-50/80 hover:bg-sky-100/80'
+                        ? 'bg-sky-200/80 hover:bg-sky-300/70'
                         : c.status === 'nagoya'
-                            ? 'bg-rose-50/80 hover:bg-rose-100/80'
+                            ? 'bg-rose-200/80 hover:bg-rose-300/70'
                             : 'hover:bg-slate-100/70')
                     : 'hover:bg-slate-100/70';
                 tb += `<td class="border-r border-slate-100 p-0 h-11 cursor-pointer transition-colors ${storeTint}" onclick="window.openNewBookingAt('${c.id}', '${iso}')"></td>`;
